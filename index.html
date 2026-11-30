@@ -1,3 +1,10 @@
+Para incluir o botão de **DSRO 8H** junto com os de **12H** e **24H**, você precisa atualizar 4 pontos simples: o grid dos botões no CSS (de 3 para 4 colunas), o HTML do modal, a função de horário do Google Agenda (`08:00 às 16:00` para 8h) e os eventos de clique no JavaScript.
+
+Também já incluí no código completo abaixo as correções de alinhamento do calendário (evitando que o comentário estique a grade no celular) e o espaçamento superior (`safe-area-inset-top`) para não bater no relógio do iPhone.
+
+### ✅ Código Completo Atualizado
+
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -58,18 +65,24 @@
         }
         html { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         *, *:before, *:after { box-sizing: inherit; font-family: inherit; }
-        body { margin: 0; padding: 12px; background: var(--bg); color: var(--text-main); transition: background 0.2s, color 0.2s; }
+        body {
+            margin: 0;
+            padding: calc(env(safe-area-inset-top) + 12px) 12px 12px 12px;
+            background: var(--bg);
+            color: var(--text-main);
+            transition: background 0.2s, color 0.2s;
+        }
         .container { max-width: 480px; margin: 0 auto; }
         header {
             background: var(--card); padding: 16px; border-radius: 16px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 12px;
             border-top: 5px solid var(--fire-red);
         }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 6px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+        h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
         .theme-btn {
             background: var(--off-bg); color: var(--text-main); border: 1px solid var(--border-subtle);
-            padding: 6px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+            padding: 6px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; cursor: pointer; white-space: nowrap;
         }
         .quote-banner {
             background: linear-gradient(135deg, #991b1b, #dc2626);
@@ -84,7 +97,7 @@
         label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
         input[type="date"], input[type="month"], input[type="text"], select {
             width: 100%; padding: 8px; border: 1px solid var(--input-border); border-radius: 8px;
-            font-size: 0.88rem; background: var(--input-bg); color: var(--text-main);
+            font-size: 0.86rem; background: var(--input-bg); color: var(--text-main);
         }
         .summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; text-align: center; }
         .stat { background: var(--bg); padding: 8px; border-radius: 10px; border: 1px solid var(--border-subtle); }
@@ -99,31 +112,53 @@
         .btn-gcal { background: var(--gcal); }
         .calendar-card { background: var(--card); padding: 12px; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
         .weekdays {
-            display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;
-            font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;
+            display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center;
+            font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;
         }
         .weekdays div:first-child, .weekdays div:last-child { color: var(--fire-red); }
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            width: 100%;
+        }
         .day-cell {
-            aspect-ratio: 1 / 1.22; border-radius: 10px; padding: 4px;
-            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-            cursor: pointer; position: relative; border: 1.5px solid transparent; user-select: none;
+            height: 54px;
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 10px;
+            padding: 4px 2px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            border: 1.5px solid transparent;
+            user-select: none;
         }
         .day-cell.empty { background: transparent; cursor: default; }
         .day-cell.work { background: var(--work-bg); color: var(--work-text); border-color: var(--work-border); }
         .day-cell.off { background: var(--off-bg); color: var(--off-text); border-color: var(--off-border); }
         .day-cell.dsro { background: var(--dsro-cell-bg); color: var(--dsro-cell-text); border-color: var(--dsro-cell-border); }
-        .day-cell.today { box-shadow: 0 0 0 2.5px var(--today-ring); font-weight: 800; }
-        .today-tag {
-            font-size: 0.5rem; background: var(--reflective-yellow); color: #000;
-            padding: 1px 4px; border-radius: 4px; font-weight: 800; line-height: 1;
+        .day-cell.today { box-shadow: 0 0 0 2px var(--today-ring); font-weight: 800; }
+        .posto-icon {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 0.65rem;
+            line-height: 1;
         }
-        .day-num { font-size: 0.92rem; font-weight: 700; }
-        .day-label { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
-        .dsro-center-hours { font-size: 0.78rem; font-weight: 900; color: #ffffff; letter-spacing: 0.4px; line-height: 1; }
+        .today-tag {
+            font-size: 0.48rem; background: var(--reflective-yellow); color: #000;
+            padding: 1px 3px; border-radius: 3px; font-weight: 800; line-height: 1;
+        }
+        .day-num { font-size: 0.9rem; font-weight: 700; line-height: 1.1; }
+        .day-label { font-size: 0.54rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2px; line-height: 1; }
+        .dsro-center-hours { font-size: 0.76rem; font-weight: 900; color: #ffffff; letter-spacing: 0.3px; line-height: 1; }
         .badges { position: absolute; top: 3px; right: 3px; display: flex; gap: 2px; }
-        .dot-permuta { width: 6px; height: 6px; background: var(--permuta-badge); border-radius: 50%; }
-        .dot-note { width: 6px; height: 6px; background: var(--note-badge); border-radius: 50%; }
+        .dot-permuta { width: 5px; height: 5px; background: var(--permuta-badge); border-radius: 50%; }
+        .dot-note { width: 5px; height: 5px; background: var(--note-badge); border-radius: 50%; }
         .day-cell.dsro .dot-note { background: #ffffff; }
         .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; font-size: 0.72rem; color: var(--text-muted); }
         .legend-item { display: flex; align-items: center; gap: 4px; }
@@ -158,10 +193,11 @@
         }
         .btn-action small { font-weight: 400; font-size: 0.73rem; color: var(--text-muted); }
         .btn-cancel { margin-top: 8px; padding: 10px; width: 100%; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
-        .posto-icon { font-size: 0.78rem; line-height: 1; }
         .dsro-box { margin-bottom: 12px; padding: 10px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border-subtle); }
-        .dsro-btns { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 6px; margin-top: 6px; }
-        .btn-dsro { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--card); color: var(--text-main); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+        
+        /* Grid atualizado para 4 botões: 8h, 12h, 24h e Nenhum */
+        .dsro-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+        .btn-dsro { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--card); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer; }
         .btn-dsro.active { background: var(--dsro-cell-bg); color: #ffffff; border-color: var(--dsro-cell-border); }
     </style>
 </head>
@@ -170,7 +206,7 @@
 <div class="container">
     <header>
         <div class="top-bar">
-            <h1>🚒 Escala Serviço • SD Vivian</h1>
+            <h1>🚒 Escala Serviço • CBMCE</h1>
             <button class="theme-btn" id="themeToggle">🌙 Modo Tático</button>
         </div>
 
@@ -247,6 +283,7 @@
         <div class="dsro-box">
             <label>⚡ DSRO (Serviço Extra neste dia):</label>
             <div class="dsro-btns">
+                <button class="btn-dsro" id="btnDsro8">DSRO 8h</button>
                 <button class="btn-dsro" id="btnDsro12">DSRO 12h</button>
                 <button class="btn-dsro" id="btnDsro24">DSRO 24h</button>
                 <button class="btn-dsro" id="btnDsroClear">Nenhum</button>
@@ -401,6 +438,9 @@
         var m = Number(dateKey.slice(5, 7));
         var d = Number(dateKey.slice(8, 10));
         var startDateStr = '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T080000';
+        if (hoursDuration === 8) {
+            return { startDateStr: startDateStr, endDateStr: '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T160000' };
+        }
         if (hoursDuration === 12) {
             return { startDateStr: startDateStr, endDateStr: '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T200000' };
         }
@@ -442,6 +482,7 @@
         selectedPattern = activePattern;
 
         var currentDsro = Number(dsroMap[dateKey]) || 0;
+        document.getElementById('btnDsro8').classList.toggle('active', currentDsro === 8);
         document.getElementById('btnDsro12').classList.toggle('active', currentDsro === 12);
         document.getElementById('btnDsro24').classList.toggle('active', currentDsro === 24);
         document.getElementById('btnDsroClear').classList.toggle('active', !currentDsro);
@@ -492,6 +533,7 @@
         render();
     }
 
+    document.getElementById('btnDsro8').onclick = function() { setDsroForSelected(8); };
     document.getElementById('btnDsro12').onclick = function() { setDsroForSelected(12); };
     document.getElementById('btnDsro24').onclick = function() { setDsroForSelected(24); };
     document.getElementById('btnDsroClear').onclick = function() { setDsroForSelected(0); };
@@ -744,17 +786,17 @@
             }
             cell.appendChild(badgesDiv);
 
-            var numSpan = document.createElement('span');
-            numSpan.className = 'day-num';
-            numSpan.textContent = d;
-            cell.appendChild(numSpan);
-
             if (postoIcon) {
                 var iconSpan = document.createElement('span');
                 iconSpan.className = 'posto-icon';
                 iconSpan.textContent = postoIcon;
                 cell.appendChild(iconSpan);
             }
+
+            var numSpan = document.createElement('span');
+            numSpan.className = 'day-num';
+            numSpan.textContent = d;
+            cell.appendChild(numSpan);
 
             if (dsroHours > 0) {
                 var dsroCenter = document.createElement('span');
