@@ -202,6 +202,7 @@
         .day-num { font-size: 0.9rem; font-weight: 700; line-height: 1.1; }
         .day-label { font-size: 0.52rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1px; line-height: 1; }
         .dsro-center-hours { font-size: 0.72rem; font-weight: 900; color: #ffffff; letter-spacing: 0.2px; line-height: 1; }
+        .swap-center-icon { font-size: 0.85rem; line-height: 1; }
         .badges { position: absolute; top: 3px; right: 3px; display: flex; gap: 2px; }
         .dot-permuta { width: 5px; height: 5px; background: var(--permuta-badge); border-radius: 50%; }
         .dot-note { width: 5px; height: 5px; background: var(--note-badge); border-radius: 50%; }
@@ -407,7 +408,7 @@
     <div id="pageEscala" class="page-view active">
         <header>
             <div class="top-bar">
-                <h1>🚒 Escala Serviço • CBMCE</h1>
+                <h1> ⚠️ Em Manutenção | Hrdrigues.exe</h1>
                 <button class="theme-btn" id="themeToggle">🌙 Modo Tático</button>
             </div>
 
@@ -437,7 +438,7 @@
 
             <div class="summary">
                 <div class="stat"><span>DSRO</span><strong id="countDsroHours">0h</strong></div>
-                <div class="stat stat-aula"><span>🏋️ Horas Aula</span><strong id="countAulaHours">0h</strong></div>
+                <div class="stat stat-aula"><span>Horas Aula</span><strong id="countAulaHours">0h</strong></div>
                 <div class="stat"><span>Folgas</span><strong id="countOff">0</strong></div>
                 <div class="stat"><span>Total Horas</span><strong id="countTotalHours">0h</strong></div>
             </div>
@@ -476,7 +477,7 @@
 
             <div class="summary-3">
                 <div class="stat stat-dsro-accent"><span>Horas DSRO</span><strong id="totalGlobalDsroHours">0h</strong></div>
-                <div class="stat stat-orange-accent"><span>🏋️ Horas Aula</span><strong id="totalGlobalAulaHours">0h</strong></div>
+                <div class="stat stat-orange-accent"><span> Horas Aula</span><strong id="totalGlobalAulaHours">0h</strong></div>
                 <div class="stat"><span>Soma Total</span><strong id="totalGlobalCombinedHours">0h</strong></div>
             </div>
 
@@ -623,6 +624,11 @@
             };
         }
         return null;
+    }
+
+    function isServiceSwap(hasPermuta, noteText) {
+        if (hasPermuta) return true;
+        return String(noteText || '').toLowerCase().indexOf('troca') !== -1;
     }
 
     var frasesMotivacionais = [
@@ -1349,6 +1355,7 @@
             var hasPermuta = Object.prototype.hasOwnProperty.call(permutas, dateKey);
             var noteText = notes[dateKey] ? String(notes[dateKey]) : '';
             var hasNote = noteText.trim() !== '';
+            var swapDay = isServiceSwap(hasPermuta, noteText);
             var postoIcon = getPostoIcon(noteText);
             
             var dsroEntry = getTimedEntry(dsroMap[dateKey], dateKey);
@@ -1384,26 +1391,31 @@
             }
             cell.className = 'day-cell ' + cellStateClass + (isToday ? ' today' : '');
 
-            var badgesDiv = document.createElement('div');
-            badgesDiv.className = 'badges';
-            if (hasPermuta) {
-                var dotP = document.createElement('div');
-                dotP.className = 'dot-permuta';
-                badgesDiv.appendChild(dotP);
-            }
-            if (hasNote) {
-                var dotN = document.createElement('div');
-                dotN.className = 'dot-note';
-                badgesDiv.appendChild(dotN);
-            }
-            cell.appendChild(badgesDiv);
+            // Quando houver troca de serviço, desconsidera ícones de comentário e troca nos cantos
+            if (!swapDay) {
+                var badgesDiv = document.createElement('div');
+                badgesDiv.className = 'badges';
+                if (hasPermuta) {
+                    var dotP = document.createElement('div');
+                    dotP.className = 'dot-permuta';
+                    badgesDiv.appendChild(dotP);
+                }
+                if (hasNote) {
+                    var dotN = document.createElement('div');
+                    dotN.className = 'dot-note';
+                    badgesDiv.appendChild(dotN);
+                }
+                if (badgesDiv.childNodes.length > 0) {
+                    cell.appendChild(badgesDiv);
+                }
 
-            var topLeftIcon = aulaHours > 0 ? '🏋️' : postoIcon;
-            if (topLeftIcon) {
-                var iconSpan = document.createElement('span');
-                iconSpan.className = 'posto-icon';
-                iconSpan.textContent = topLeftIcon;
-                cell.appendChild(iconSpan);
+                var topLeftIcon = aulaHours > 0 ? '🏋️' : postoIcon;
+                if (topLeftIcon) {
+                    var iconSpan = document.createElement('span');
+                    iconSpan.className = 'posto-icon';
+                    iconSpan.textContent = topLeftIcon;
+                    cell.appendChild(iconSpan);
+                }
             }
 
             var numSpan = document.createElement('span');
@@ -1426,6 +1438,11 @@
                 aulaCenter.className = 'dsro-center-hours';
                 aulaCenter.textContent = formatHoursCompact(aulaHours);
                 cell.appendChild(aulaCenter);
+            } else if (swapDay) {
+                var swapCenter = document.createElement('span');
+                swapCenter.className = 'swap-center-icon';
+                swapCenter.textContent = '🔄';
+                cell.appendChild(swapCenter);
             } else if (isToday) {
                 var todaySpan = document.createElement('span');
                 todaySpan.className = 'today-tag';
