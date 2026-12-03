@@ -29,6 +29,9 @@
             --dsro-cell-bg: #7c3aed;
             --dsro-cell-text: #ffffff;
             --dsro-cell-border: #5b21b6;
+            --aula-cell-bg: #2563eb;
+            --aula-cell-text: #ffffff;
+            --aula-cell-border: #1d4ed8;
             --permuta-badge: #f59e0b;
             --note-badge: #2563eb;
             --today-ring: #f59e0b;
@@ -52,6 +55,9 @@
             --dsro-cell-bg: #6d28d9;
             --dsro-cell-text: #ffffff;
             --dsro-cell-border: #a78bfa;
+            --aula-cell-bg: #1d4ed8;
+            --aula-cell-text: #ffffff;
+            --aula-cell-border: #60a5fa;
             --permuta-badge: #fbbf24;
             --note-badge: #60a5fa;
             --today-ring: #fbbf24;
@@ -122,11 +128,14 @@
             width: 100%; padding: 8px; border: 1px solid var(--input-border); border-radius: 8px;
             font-size: 0.86rem; background: var(--input-bg); color: var(--text-main);
         }
-        .summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; text-align: center; }
+        .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; text-align: center; }
         .summary-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; text-align: center; }
-        .stat { background: var(--bg); padding: 8px; border-radius: 10px; border: 1px solid var(--border-subtle); }
-        .stat span { display: block; font-size: 0.7rem; color: var(--text-muted); }
-        .stat strong { font-size: 1.05rem; color: var(--text-main); }
+        .stat { background: var(--bg); padding: 7px 4px; border-radius: 10px; border: 1px solid var(--border-subtle); }
+        .stat span { display: block; font-size: 0.65rem; color: var(--text-muted); }
+        .stat strong { font-size: 0.96rem; color: var(--text-main); }
+        .stat.stat-aula strong { color: var(--aula-cell-bg); }
+        body.dark .stat.stat-aula strong { color: #60a5fa; }
+
         .action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
         .btn-share {
             padding: 10px 8px; border: none; border-radius: 10px; color: #ffffff; font-size: 0.82rem; font-weight: 700;
@@ -165,6 +174,11 @@
         .day-cell.work { background: var(--work-bg); color: var(--work-text); border-color: var(--work-border); }
         .day-cell.off { background: var(--off-bg); color: var(--off-text); border-color: var(--off-border); }
         .day-cell.dsro { background: var(--dsro-cell-bg); color: var(--dsro-cell-text); border-color: var(--dsro-cell-border); }
+        .day-cell.aula { background: var(--aula-cell-bg); color: var(--aula-cell-text); border-color: var(--aula-cell-border); }
+        .day-cell.dsro.aula {
+            background: linear-gradient(135deg, var(--dsro-cell-bg) 50%, var(--aula-cell-bg) 50%);
+            border-color: var(--aula-cell-border);
+        }
         .day-cell.today { box-shadow: 0 0 0 2px var(--today-ring); font-weight: 800; }
         .posto-icon {
             position: absolute;
@@ -178,13 +192,13 @@
             padding: 1px 3px; border-radius: 3px; font-weight: 800; line-height: 1;
         }
         .day-num { font-size: 0.9rem; font-weight: 700; line-height: 1.1; }
-        .day-label { font-size: 0.54rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2px; line-height: 1; }
-        .dsro-center-hours { font-size: 0.76rem; font-weight: 900; color: #ffffff; letter-spacing: 0.3px; line-height: 1; }
+        .day-label { font-size: 0.52rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1px; line-height: 1; }
+        .dsro-center-hours { font-size: 0.72rem; font-weight: 900; color: #ffffff; letter-spacing: 0.2px; line-height: 1; }
         .badges { position: absolute; top: 3px; right: 3px; display: flex; gap: 2px; }
         .dot-permuta { width: 5px; height: 5px; background: var(--permuta-badge); border-radius: 50%; }
         .dot-note { width: 5px; height: 5px; background: var(--note-badge); border-radius: 50%; }
-        .day-cell.dsro .dot-note { background: #ffffff; }
-        .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; font-size: 0.72rem; color: var(--text-muted); }
+        .day-cell.dsro .dot-note, .day-cell.aula .dot-note { background: #ffffff; }
+        .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; font-size: 0.7rem; color: var(--text-muted); }
         .legend-item { display: flex; align-items: center; gap: 4px; }
         .box { width: 11px; height: 11px; border-radius: 3px; }
         .dot-sample { width: 8px; height: 8px; border-radius: 50%; }
@@ -295,6 +309,7 @@
         .note-box { margin-bottom: 12px; }
         .note-row { display: flex; gap: 6px; }
         .btn-save-note { padding: 0 14px; border-radius: 8px; border: none; background: var(--fire-red); color: #fff; font-weight: 600; cursor: pointer; }
+        .btn-save-aula { padding: 0 14px; border-radius: 8px; border: none; background: var(--aula-cell-bg); color: #fff; font-weight: 600; cursor: pointer; }
         .modal-actions { display: flex; flex-direction: column; gap: 8px; }
         .btn-action {
             width: 100%; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--border-subtle);
@@ -303,7 +318,8 @@
         }
         .btn-action small { font-weight: 400; font-size: 0.73rem; color: var(--text-muted); }
         .btn-cancel { margin-top: 8px; padding: 10px; width: 100%; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
-        .dsro-box { margin-bottom: 12px; padding: 10px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border-subtle); }
+        .dsro-box { margin-bottom: 10px; padding: 10px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border-subtle); }
+        .aula-box { margin-bottom: 12px; padding: 10px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border-subtle); border-left: 3px solid var(--aula-cell-bg); }
         .dsro-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
         .btn-dsro { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--card); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer; }
         .btn-dsro.active { background: var(--dsro-cell-bg); color: #ffffff; border-color: var(--dsro-cell-border); }
@@ -326,7 +342,7 @@
     <div id="pageEscala" class="page-view active">
         <header>
             <div class="top-bar">
-                <h1>🚒 Aplicativo em manutenção | Hermano Rdg_V.1</h1>
+                <h1>🚒 Escala Serviço • CBMCE</h1>
                 <button class="theme-btn" id="themeToggle">🌙 Modo Tático</button>
             </div>
 
@@ -355,7 +371,8 @@
             </div>
 
             <div class="summary">
-                <div class="stat"><span>Horas DSRO</span><strong id="countDsroHours">0h</strong></div>
+                <div class="stat"><span>DSRO</span><strong id="countDsroHours">0h</strong></div>
+                <div class="stat stat-aula"><span>🏋️ Horas Aula</span><strong id="countAulaHours">0h</strong></div>
                 <div class="stat"><span>Folgas</span><strong id="countOff">0</strong></div>
                 <div class="stat"><span>Total Horas</span><strong id="countTotalHours">0h</strong></div>
             </div>
@@ -372,9 +389,10 @@
             <div class="calendar-grid" id="calendarGrid"></div>
             
             <div class="legend">
-                <div class="legend-item"><div class="box" style="background:var(--work-bg); border:1px solid var(--work-border);"></div> QAP (Serviço)</div>
+                <div class="legend-item"><div class="box" style="background:var(--work-bg); border:1px solid var(--work-border);"></div> QAP</div>
                 <div class="legend-item"><div class="box" style="background:var(--off-bg); border:1px solid var(--off-border);"></div> Folga</div>
                 <div class="legend-item"><div class="box" style="background:var(--dsro-cell-bg); border:1px solid var(--dsro-cell-border);"></div> DSRO</div>
+                <div class="legend-item"><div class="box" style="background:var(--aula-cell-bg); border:1px solid var(--aula-cell-border);"></div> 🏋️ Aula</div>
                 <div class="legend-item"><div class="dot-sample" style="background:var(--permuta-badge);"></div> Ajuste</div>
                 <div class="legend-item"><div class="box" style="border:2px solid var(--today-ring);"></div> Hoje</div>
             </div>
@@ -438,6 +456,25 @@
             </div>
         </div>
 
+        <div class="aula-box">
+            <label for="aulaDurationSelect">🏋️ Horas Aula (Selecione o tempo):</label>
+            <div class="note-row">
+                <select id="aulaDurationSelect">
+                    <option value="0">Sem horas aula</option>
+                    <option value="0.5">00:30 (30 min)</option>
+                    <option value="1">01:00 (1 hora)</option>
+                    <option value="1.5">01:30 (1h 30m)</option>
+                    <option value="2">02:00 (2 horas)</option>
+                    <option value="2.5">02:30 (2h 30m)</option>
+                    <option value="3">03:00 (3 horas)</option>
+                    <option value="4">04:00 (4 horas)</option>
+                    <option value="5">05:00 (5 horas)</option>
+                    <option value="6">06:00 (6 horas)</option>
+                </select>
+                <button class="btn-save-aula" id="btnSaveAula">Aplicar</button>
+            </div>
+        </div>
+
         <div class="modal-actions">
             <button class="btn-action" id="btnTogglePermuta">
                 <span id="btnPermutaTitle">🔄 Fazer Permuta Pontual</span>
@@ -480,6 +517,16 @@
             var parsed = JSON.parse(raw);
             return parsed !== null && typeof parsed === 'object' ? parsed : fallback;
         } catch (e) { return fallback; }
+    }
+
+    function formatHoursCompact(hours) {
+        var h = Number(hours) || 0;
+        if (h === 0) return '0h';
+        var whole = Math.floor(h);
+        var mins = Math.round((h - whole) * 60);
+        if (mins === 0) return whole + 'h';
+        if (whole === 0) return mins + 'm';
+        return whole + 'h' + String(mins).padStart(2, '0');
     }
 
     function getDefaultPayMonth(dateKey) {
@@ -529,6 +576,7 @@
     var dayNoteInput = document.getElementById('dayNoteInput');
     var dsroPayRow = document.getElementById('dsroPayRow');
     var dsroPayMonthInput = document.getElementById('dsroPayMonthInput');
+    var aulaDurationSelect = document.getElementById('aulaDurationSelect');
 
     // Controle de Abas (Página 1 e Página 2)
     var tabEscala = document.getElementById('tabEscala');
@@ -582,6 +630,7 @@
     var permutas = safeJSON('escala_permutas', {});
     var notes = safeJSON('escala_notes', {});
     var dsroMap = safeJSON('escala_dsro', {});
+    var aulaMap = safeJSON('escala_aula', {});
     var isDark = safeGet('escala_dark', 'false') === 'true';
 
     var rawReinicios = safeJSON('escala_reinicios', []);
@@ -635,11 +684,14 @@
         var m = Number(dateKey.slice(5, 7));
         var d = Number(dateKey.slice(8, 10));
         var startDateStr = '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T080000';
-        if (hoursDuration === 8) {
-            return { startDateStr: startDateStr, endDateStr: '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T160000' };
-        }
-        if (hoursDuration === 12) {
-            return { startDateStr: startDateStr, endDateStr: '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T200000' };
+        if (hoursDuration < 24) {
+            var totalMins = Math.round((8 + hoursDuration) * 60);
+            var endH = Math.floor(totalMins / 60);
+            var endM = totalMins % 60;
+            return {
+                startDateStr: startDateStr,
+                endDateStr: '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T' + String(endH).padStart(2, '0') + String(endM).padStart(2, '0') + '00'
+            };
         }
         var nextDayObj = new Date(y, m - 1, d + 1);
         var endDateStr = '' + nextDayObj.getFullYear() + String(nextDayObj.getMonth() + 1).padStart(2, '0') + String(nextDayObj.getDate()).padStart(2, '0') + 'T080000';
@@ -704,15 +756,18 @@
         var entry = getDsroEntry(dsroMap[dateKey], dateKey);
         var currentDsro = entry ? entry.hours : 0;
         var currentPayMonth = entry ? entry.payMonth : getDefaultPayMonth(dateKey);
+        var currentAula = Number(aulaMap[dateKey]) || 0;
 
         updateDsroModalUI(currentDsro, currentPayMonth);
+        aulaDurationSelect.value = String(currentAula);
 
         document.getElementById('modalDateTitle').textContent = 'Data: ' + displayDate;
         document.getElementById('modalStatusDesc').textContent =
             'Status: ' + (isFinalWork ? 'QAP (SERVIÇO 24H)' : 'FOLGA') +
             ' • Ciclo ' + activePattern +
             (hasPermuta ? ' • ajuste pontual' : '') +
-            (currentDsro ? ' • DSRO ' + currentDsro + 'h (Pgto: ' + formatMonthLabel(currentPayMonth) + ')' : '');
+            (currentDsro ? ' • DSRO ' + currentDsro + 'h' : '') +
+            (currentAula ? ' • Aula ' + formatHoursCompact(currentAula) : '');
 
         dayNoteInput.value = notes[dateKey] || '';
 
@@ -724,7 +779,7 @@
             btnPermutaDesc.textContent = 'Volta este dia para o ciclo automático (' + activePattern + ').';
         } else {
             btnPermutaTitle.textContent = '🔄 Trocar apenas este dia para ' + (isBaseWork ? 'FOLGA' : 'QAP (SERVIÇO)');
-            btnPermutaDesc.textContent = 'Altera pontualmente sem mudar o ciclo futuro.';
+            btnPermutaDesc.textContent = 'Altera pontualmente e marca "Troca" nas anotações.';
         }
 
         dayModal.classList.add('open');
@@ -773,13 +828,30 @@
         render();
     };
 
+    document.getElementById('btnSaveAula').onclick = function() {
+        var aulaHours = Number(aulaDurationSelect.value) || 0;
+        if (aulaHours > 0) {
+            aulaMap[selectedDateKey] = aulaHours;
+        } else {
+            delete aulaMap[selectedDateKey];
+        }
+        safeSet('escala_aula', JSON.stringify(aulaMap));
+        dayModal.classList.remove('open');
+        render();
+    };
+
     document.getElementById('btnTogglePermuta').onclick = function() {
         if (selectedHasPermuta) {
             delete permutas[selectedDateKey];
+            if (notes[selectedDateKey] && notes[selectedDateKey].toLowerCase().indexOf('troca') !== -1) {
+                delete notes[selectedDateKey];
+            }
         } else {
             permutas[selectedDateKey] = !selectedIsBaseWork;
+            notes[selectedDateKey] = '🔄 Troca';
         }
         safeSet('escala_permutas', JSON.stringify(permutas));
+        safeSet('escala_notes', JSON.stringify(notes));
         dayModal.classList.remove('open');
         render();
     };
@@ -815,17 +887,20 @@
     document.getElementById('btnSingleGCal').onclick = function() {
         var entry = getDsroEntry(dsroMap[selectedDateKey], selectedDateKey);
         var dsroHours = entry ? entry.hours : 0;
-        var duration = dsroHours > 0 ? dsroHours : 24;
+        var aulaHours = Number(aulaMap[selectedDateKey]) || 0;
+        var duration = dsroHours > 0 ? dsroHours : (aulaHours > 0 && !selectedIsFinalWork ? aulaHours : 24);
         var range = getShiftRange(selectedDateKey, duration);
         
         var title = selectedIsFinalWork ? '🚒 Serviço 24h • CBMCE' : '🏡 Folga • CBMCE';
         if (dsroHours > 0) {
             title = '⚡ DSRO ' + dsroHours + 'h • CBMCE';
+        } else if (aulaHours > 0 && !selectedIsFinalWork) {
+            title = '🏋️ Horas Aula (' + formatHoursCompact(aulaHours) + ')';
         }
         
         var defaultDetail = dsroHours > 0 
             ? 'Serviço Extra (DSRO ' + dsroHours + 'h) • Pgto previsto: ' + formatMonthLabel(entry.payMonth)
-            : (selectedHasPermuta || selectedPattern === '2x6' ? 'Permuta / Ciclo ' + selectedPattern + ' (08:00 às 08:00)' : 'Plantão 24h: 08:00 às 08:00');
+            : (aulaHours > 0 ? 'Horas Aula: ' + formatHoursCompact(aulaHours) : (selectedHasPermuta || selectedPattern === '2x6' ? 'Permuta / Ciclo ' + selectedPattern + ' (08:00 às 08:00)' : 'Plantão 24h: 08:00 às 08:00'));
             
         var details = notes[selectedDateKey] || defaultDetail;
         var gcalUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + range.startDateStr + '/' + range.endDateStr + '&details=' + encodeURIComponent(details);
@@ -833,9 +908,9 @@
     };
 
     document.getElementById('btnExportICS').onclick = function() {
-        var activeEvents = currentMonthEvents.filter(function(e) { return e.isFinalWork || e.dsroHours > 0; });
+        var activeEvents = currentMonthEvents.filter(function(e) { return e.isFinalWork || e.dsroHours > 0 || e.aulaHours > 0; });
         if (activeEvents.length === 0) {
-            alert('Não há dias de serviço ou DSRO neste mês para exportar.');
+            alert('Não há dias de serviço, DSRO ou horas aula neste mês para exportar.');
             return;
         }
 
@@ -877,6 +952,22 @@
                     'DTEND:' + rangeDsro.endDateStr,
                     'SUMMARY:' + summaryDsro,
                     'DESCRIPTION:' + descDsro,
+                    'END:VEVENT'
+                );
+            }
+            if (ev.aulaHours > 0) {
+                var rangeAula = getShiftRange(ev.dateKey, ev.aulaHours);
+                var summaryAula = '🏋️ Horas Aula (' + formatHoursCompact(ev.aulaHours) + ')';
+                var descAula = ev.note ? ev.note : 'Atividade de Horas Aula: ' + formatHoursCompact(ev.aulaHours);
+
+                icsLines.push(
+                    'BEGIN:VEVENT',
+                    'UID:' + ev.dateKey + '-aula@cbmce',
+                    'DTSTAMP:' + rangeAula.startDateStr,
+                    'DTSTART:' + rangeAula.startDateStr,
+                    'DTEND:' + rangeAula.endDateStr,
+                    'SUMMARY:' + summaryAula,
+                    'DESCRIPTION:' + descAula,
                     'END:VEVENT'
                 );
             }
@@ -1034,6 +1125,7 @@
         currentMonthEvents = [];
         var workCount = 0;
         var totalDsroHours = 0;
+        var totalAulaHours = 0;
         var offCount = 0;
 
         for (var i = 0; i < firstDayOfWeek; i++) {
@@ -1070,6 +1162,9 @@
             var dsroHours = dsroEntry ? dsroEntry.hours : 0;
             totalDsroHours += dsroHours;
 
+            var aulaHours = Number(aulaMap[dateKey]) || 0;
+            totalAulaHours += aulaHours;
+
             var isFinalWork = hasPermuta ? Boolean(permutas[dateKey]) : isBaseWork;
             if (isFinalWork) workCount++; else offCount++;
 
@@ -1079,6 +1174,7 @@
                 hasPermuta: hasPermuta,
                 activePattern: rule.pattern,
                 dsroHours: dsroHours,
+                aulaHours: aulaHours,
                 note: noteText
             });
 
@@ -1088,6 +1184,9 @@
             var cellStateClass = isFinalWork ? 'work' : 'off';
             if (dsroHours > 0) {
                 cellStateClass += ' dsro';
+            }
+            if (aulaHours > 0) {
+                cellStateClass += ' aula';
             }
             cell.className = 'day-cell ' + cellStateClass + (isToday ? ' today' : '');
 
@@ -1105,10 +1204,11 @@
             }
             cell.appendChild(badgesDiv);
 
-            if (postoIcon) {
+            var topLeftIcon = aulaHours > 0 ? '🏋️' : postoIcon;
+            if (topLeftIcon) {
                 var iconSpan = document.createElement('span');
                 iconSpan.className = 'posto-icon';
-                iconSpan.textContent = postoIcon;
+                iconSpan.textContent = topLeftIcon;
                 cell.appendChild(iconSpan);
             }
 
@@ -1117,11 +1217,21 @@
             numSpan.textContent = d;
             cell.appendChild(numSpan);
 
-            if (dsroHours > 0) {
+            if (dsroHours > 0 && aulaHours > 0) {
+                var bothCenter = document.createElement('span');
+                bothCenter.className = 'dsro-center-hours';
+                bothCenter.textContent = dsroHours + 'H+' + formatHoursCompact(aulaHours);
+                cell.appendChild(bothCenter);
+            } else if (dsroHours > 0) {
                 var dsroCenter = document.createElement('span');
                 dsroCenter.className = 'dsro-center-hours';
                 dsroCenter.textContent = dsroHours + 'H';
                 cell.appendChild(dsroCenter);
+            } else if (aulaHours > 0) {
+                var aulaCenter = document.createElement('span');
+                aulaCenter.className = 'dsro-center-hours';
+                aulaCenter.textContent = formatHoursCompact(aulaHours);
+                cell.appendChild(aulaCenter);
             } else if (isToday) {
                 var todaySpan = document.createElement('span');
                 todaySpan.className = 'today-tag';
@@ -1131,8 +1241,12 @@
 
             var labelSpan = document.createElement('span');
             labelSpan.className = 'day-label';
-            if (dsroHours > 0) {
+            if (dsroHours > 0 && aulaHours > 0) {
+                labelSpan.textContent = 'DSRO+AULA';
+            } else if (dsroHours > 0) {
                 labelSpan.textContent = isFinalWork ? 'QAP+DSRO' : 'DSRO';
+            } else if (aulaHours > 0) {
+                labelSpan.textContent = isFinalWork ? 'QAP+AULA' : 'AULA';
             } else {
                 labelSpan.textContent = isFinalWork ? 'QAP' : 'Folga';
             }
@@ -1145,10 +1259,11 @@
             calendarGrid.appendChild(cell);
         }
 
-        var totalWorkedHours = (workCount * 24) + totalDsroHours;
+        var totalWorkedHours = (workCount * 24) + totalDsroHours + totalAulaHours;
         document.getElementById('countDsroHours').textContent = totalDsroHours + 'h';
+        document.getElementById('countAulaHours').textContent = formatHoursCompact(totalAulaHours);
         document.getElementById('countOff').textContent = offCount;
-        document.getElementById('countTotalHours').textContent = totalWorkedHours + 'h';
+        document.getElementById('countTotalHours').textContent = formatHoursCompact(totalWorkedHours);
 
         if (pageFinanceiro.classList.contains('active')) {
             renderFinanceiro();
