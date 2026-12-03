@@ -491,4 +491,996 @@
     </div>
 </div>
 
-<div class="modal-backdrop"
+<div class="modal-backdrop" id="dayModal">
+    <div class="modal-box">
+        <h3 class="modal-title" id="modalDateTitle">Dia 00/00</h3>
+        <p class="modal-sub" id="modalStatusDesc">Status atual: Folga</p>
+        
+        <div class="note-box">
+            <label for="dayNoteInput">Posto do dia / Anotação:</label>
+            <div class="quick-tags">
+                <span class="tag-chip" data-text="🚒 Viatura / ABT">🚒 ABT</span>
+                <span class="tag-chip" data-text="🚑 Resgate / UR">🚑 Resgate</span>
+                <span class="tag-chip" data-text="🏢 Guarda / Quartel">🏢 Guarda</span>
+                <span class="tag-chip" data-text="🔄 Troca de Serviço">🔄 Troca</span>
+            </div>
+            <div class="note-row">
+                <input type="text" id="dayNoteInput" placeholder="Ex: 🚒 ABT ou lembrete...">
+                <button class="btn-save-note" id="btnSaveNote">Salvar</button>
+            </div>
+        </div>
+
+        <div class="dsro-box">
+            <label>⚡ DSRO (Serviço Extra neste dia):</label>
+            <div class="dsro-btns">
+                <button class="btn-dsro" id="btnDsro8">DSRO 8h</button>
+                <button class="btn-dsro" id="btnDsro12">DSRO 12h</button>
+                <button class="btn-dsro" id="btnDsro24">DSRO 24h</button>
+                <button class="btn-dsro" id="btnDsroClear">Nenhum</button>
+            </div>
+        </div>
+
+        <div class="aula-box">
+            <label for="aulaDurationSelect">🏋️ Horas Aula (Selecione o tempo):</label>
+            <select id="aulaDurationSelect">
+                <option value="0">Sem horas aula</option>
+                <option value="0.5">00:30 (30 min)</option>
+                <option value="1">01:00 (1 hora)</option>
+                <option value="1.5">01:30 (1h 30m)</option>
+                <option value="2">02:00 (2 horas)</option>
+                <option value="2.5">02:30 (2h 30m)</option>
+                <option value="3">03:00 (3 horas)</option>
+                <option value="4">04:00 (4 horas)</option>
+                <option value="5">05:00 (5 horas)</option>
+                <option value="6">06:00 (6 horas)</option>
+            </select>
+        </div>
+
+        <!-- Campo único obrigatório compartilhado de Previsão de Pagamento (DSRO e Horas Aula) -->
+        <div class="shared-pay-box" id="sharedPayBox" style="display: none;">
+            <label for="sharedPayMonthInput">🗓️ Previsão de pagamento (DSRO / Horas Aula) <span class="req-badge">*</span>:</label>
+            <div class="note-row">
+                <input type="month" id="sharedPayMonthInput" required>
+                <button class="btn-save-note" id="btnSaveExtraPay">Confirmar</button>
+            </div>
+            <span class="pay-error-msg" id="payErrorMsg">⚠️ Preencha o mês de previsão de pagamento para salvar.</span>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn-action" id="btnTogglePermuta">
+                <span id="btnPermutaTitle">🔄 Fazer Permuta Pontual</span>
+                <small id="btnPermutaDesc">Altera apenas este dia sem mudar o restante da escala.</small>
+            </button>
+            <button class="btn-action" id="btnRecalc1x3">
+                <span>📅 Iniciar ciclo 1x3 a partir desta data</span>
+                <small>Assume escala normal (24h × 72h) daqui para frente.</small>
+            </button>
+            <button class="btn-action" id="btnRecalc2x6">
+                <span>🔁 Iniciar ciclo 2x6 a partir desta data</span>
+                <small>Assume dobra fixa (48h serviço × 6 dias folga) daqui para frente.</small>
+            </button>
+            <button class="btn-action" id="btnSingleGCal">
+                <span>🗓️ Salvar este dia no Google Agenda</span>
+                <small>Exporta com horário de serviço ou DSRO configurado.</small>
+            </button>
+        </div>
+        <button class="btn-cancel" id="btnCloseModal">Fechar</button>
+    </div>
+</div>
+
+<script>
+(function() {
+    function safeGet(key, fallback) {
+        try {
+            var val = localStorage.getItem(key);
+            return val !== null ? val : fallback;
+        } catch (e) { return fallback; }
+    }
+
+    function safeSet(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function safeJSON(key, fallback) {
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw) return fallback;
+            var parsed = JSON.parse(raw);
+            return parsed !== null && typeof parsed === 'object' ? parsed : fallback;
+        } catch (e) { return fallback; }
+    }
+
+    function formatHoursCompact(hours) {
+        var h = Number(hours) || 0;
+        if (h === 0) return '0h';
+        var whole = Math.floor(h);
+        var mins = Math.round((h - whole) * 60);
+        if (mins === 0) return whole + 'h';
+        if (whole === 0) return mins + 'm';
+        return whole + 'h' + String(mins).padStart(2, '0');
+    }
+
+    function getDefaultPayMonth(dateKey) {
+        var y = Number(dateKey.slice(0, 4));
+        var m = Number(dateKey.slice(5, 7));
+        m += 1;
+        if (m > 12) {
+            m = 1;
+            y += 1;
+        }
+        return y + '-' + String(m).padStart(2, '0');
+    }
+
+    function getTimedEntry(rawVal, dateKey) {
+        if (!rawVal) return null;
+        if (typeof rawVal === 'number' && rawVal > 0) {
+            return { hours: rawVal, payMonth: getDefaultPayMonth(dateKey) };
+        }
+        if (typeof rawVal === 'object' && Number(rawVal.hours) > 0) {
+            return {
+                hours: Number(rawVal.hours),
+                payMonth: rawVal.payMonth && /^\d{4}-\d{2}$/.test(rawVal.payMonth) ? rawVal.payMonth : getDefaultPayMonth(dateKey)
+            };
+        }
+        return null;
+    }
+
+    var frasesMotivacionais = [
+        "🔥 Vida alheia e riquezas salvar! Tenha um excelente serviço.",
+        "🚒 Além de não ser fácil, ainda é difícil!",
+        "❤️ Tenho muito orgulho da mulher e da bombeira incrível que você é!",
+        "🛡️ Que seu plantão seja tranquilo, seguro e abençoado. Bom serviço!",
+        "⭐ Onde muitos recuam, você avança para salvar. Força e honra!",
+        "🏡 Quando a vida te derrubar, aproveite a chance e tire uma soneca.",
+        "🔥 Ser bombeira não é apenas uma profissão, é carregar o dom de salvar vidas.",
+        "💪 Vamos nos desesperar com calma",
+        "🚒 Entre o fogo e o perigo, brilha a sua coragem. Bom plantão, meu amor!",
+        "🌟 A vida é uma montanha-russa... Pena que você esqueceu o cinto."
+    ];
+
+    var baseDateInput = document.getElementById('baseDate');
+    var viewMonthInput = document.getElementById('viewMonth');
+    var patternSelect = document.getElementById('patternSelect');
+    var calendarGrid = document.getElementById('calendarGrid');
+    var themeToggle = document.getElementById('themeToggle');
+    var dayModal = document.getElementById('dayModal');
+    var dayNoteInput = document.getElementById('dayNoteInput');
+    var aulaDurationSelect = document.getElementById('aulaDurationSelect');
+    var sharedPayBox = document.getElementById('sharedPayBox');
+    var sharedPayMonthInput = document.getElementById('sharedPayMonthInput');
+
+    // Controle de Abas (Página 1 e Página 2)
+    var tabEscala = document.getElementById('tabEscala');
+    var tabFinanceiro = document.getElementById('tabFinanceiro');
+    var pageEscala = document.getElementById('pageEscala');
+    var pageFinanceiro = document.getElementById('pageFinanceiro');
+
+    tabEscala.onclick = function() {
+        tabEscala.classList.add('active');
+        tabFinanceiro.classList.remove('active');
+        pageEscala.classList.add('active');
+        pageFinanceiro.classList.remove('active');
+    };
+
+    tabFinanceiro.onclick = function() {
+        tabFinanceiro.classList.add('active');
+        tabEscala.classList.remove('active');
+        pageFinanceiro.classList.add('active');
+        pageEscala.classList.remove('active');
+        renderFinanceiro();
+    };
+
+    function sortearFrase() {
+        var quoteText = document.getElementById('quoteText');
+        var idx = Math.floor(Math.random() * frasesMotivacionais.length);
+        quoteText.textContent = '"' + frasesMotivacionais[idx] + '"';
+    }
+
+    document.getElementById('quoteBanner').onclick = sortearFrase;
+    sortearFrase();
+
+    var chips = document.querySelectorAll('.tag-chip');
+    for (var c = 0; c < chips.length; c++) {
+        (function(chip) {
+            chip.onclick = function() {
+                var val = chip.getAttribute('data-text');
+                dayNoteInput.value = dayNoteInput.value ? dayNoteInput.value + ' • ' + val : val;
+            };
+        })(chips[c]);
+    }
+
+    var today = new Date();
+    var todayKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+    var savedBase = safeGet('escala_baseDate', todayKey);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(savedBase)) savedBase = todayKey;
+
+    var savedPattern = safeGet('escala_basePattern', '1x3');
+    if (savedPattern !== '1x3' && savedPattern !== '2x6') savedPattern = '1x3';
+
+    var permutas = safeJSON('escala_permutas', {});
+    var notes = safeJSON('escala_notes', {});
+    var dsroMap = safeJSON('escala_dsro', {});
+    var aulaMap = safeJSON('escala_aula', {});
+    var isDark = safeGet('escala_dark', 'false') === 'true';
+
+    var rawReinicios = safeJSON('escala_reinicios', []);
+    if (!Array.isArray(rawReinicios)) rawReinicios = [];
+    var reinicios = [];
+    for (var r = 0; r < rawReinicios.length; r++) {
+        var item = rawReinicios[r];
+        if (typeof item === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item)) {
+            reinicios.push({ date: item, pattern: '1x3' });
+        } else if (item && typeof item === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+            reinicios.push({ date: item.date, pattern: item.pattern === '2x6' ? '2x6' : '1x3' });
+        }
+    }
+
+    if (isDark) {
+        document.body.classList.add('dark');
+        themeToggle.textContent = '☀️ Modo Claro';
+    }
+
+    themeToggle.onclick = function() {
+        isDark = !isDark;
+        document.body.classList.toggle('dark', isDark);
+        themeToggle.textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Tático';
+        safeSet('escala_dark', String(isDark));
+    };
+
+    baseDateInput.value = savedBase;
+    patternSelect.value = savedPattern;
+    viewMonthInput.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
+
+    var selectedDateKey = null;
+    var selectedIsBaseWork = false;
+    var selectedHasPermuta = false;
+    var selectedIsFinalWork = false;
+    var selectedPattern = '1x3';
+    var tempDsroHours = 0;
+    var tempAulaHours = 0;
+    var currentMonthEvents = [];
+
+    function getPostoIcon(noteText) {
+        if (!noteText) return '';
+        var text = String(noteText).trim();
+        if (text.indexOf('🚒') !== -1 || text.toLowerCase().indexOf('abt') !== -1) return '🚒';
+        if (text.indexOf('🚑') !== -1 || text.toLowerCase().indexOf('resgate') !== -1 || text.toLowerCase().indexOf('ur') !== -1) return '🚑';
+        if (text.indexOf('🏢') !== -1 || text.toLowerCase().indexOf('guarda') !== -1) return '🏢';
+        if (text.indexOf('🔄') !== -1 || text.toLowerCase().indexOf('troca') !== -1) return '🔄';
+        return '📝';
+    }
+
+    function getShiftRange(dateKey, hoursDuration) {
+        var y = Number(dateKey.slice(0, 4));
+        var m = Number(dateKey.slice(5, 7));
+        var d = Number(dateKey.slice(8, 10));
+        var startDateStr = '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T080000';
+        if (hoursDuration < 24) {
+            var totalMins = Math.round((8 + hoursDuration) * 60);
+            var endH = Math.floor(totalMins / 60);
+            var endM = totalMins % 60;
+            return {
+                startDateStr: startDateStr,
+                endDateStr: '' + y + String(m).padStart(2, '0') + String(d).padStart(2, '0') + 'T' + String(endH).padStart(2, '0') + String(endM).padStart(2, '0') + '00'
+            };
+        }
+        var nextDayObj = new Date(y, m - 1, d + 1);
+        var endDateStr = '' + nextDayObj.getFullYear() + String(nextDayObj.getMonth() + 1).padStart(2, '0') + String(nextDayObj.getDate()).padStart(2, '0') + 'T080000';
+        return { startDateStr: startDateStr, endDateStr: endDateStr };
+    }
+
+    function parseLocalDate(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+            return new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        }
+        var y = Number(dateStr.slice(0, 4));
+        var m = Number(dateStr.slice(5, 7));
+        var d = Number(dateStr.slice(8, 10));
+        return new Date(y, m - 1, d);
+    }
+
+    function getEffectiveRule(dateKey) {
+        var effective = {
+            date: baseDateInput.value || todayKey,
+            pattern: patternSelect.value || '1x3'
+        };
+        for (var i = 0; i < reinicios.length; i++) {
+            if (reinicios[i].date <= dateKey) {
+                effective = reinicios[i];
+            } else {
+                break;
+            }
+        }
+        return effective;
+    }
+
+    function formatMonthLabel(ym) {
+        if (!ym || ym.length < 7) return ym;
+        var meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        var y = ym.slice(2, 4);
+        var mIdx = Number(ym.slice(5, 7)) - 1;
+        return (meses[mIdx] || ym.slice(5, 7)) + '/' + y;
+    }
+
+    function clearPayError() {
+        sharedPayBox.classList.remove('field-error');
+    }
+
+    sharedPayMonthInput.addEventListener('change', clearPayError);
+    sharedPayMonthInput.addEventListener('input', clearPayError);
+
+    function hasUnsavedMandatoryExtra() {
+        var hasExtra = tempDsroHours > 0 || tempAulaHours > 0;
+        var validPayMonth = /^\d{4}-\d{2}$/.test(sharedPayMonthInput.value || '');
+        if (!hasExtra) return false;
+        if (!validPayMonth) return true;
+
+        var savedDsro = getTimedEntry(dsroMap[selectedDateKey], selectedDateKey);
+        var savedAula = getTimedEntry(aulaMap[selectedDateKey], selectedDateKey);
+        var savedDsroH = savedDsro ? savedDsro.hours : 0;
+        var savedAulaH = savedAula ? savedAula.hours : 0;
+        var savedPay = (savedDsro && savedDsro.payMonth) || (savedAula && savedAula.payMonth) || '';
+
+        return tempDsroHours !== savedDsroH || tempAulaHours !== savedAulaH || sharedPayMonthInput.value !== savedPay;
+    }
+
+    function tryCloseModal() {
+        if (hasUnsavedMandatoryExtra()) {
+            sharedPayBox.classList.add('field-error');
+            sharedPayMonthInput.focus();
+            if (!/^\d{4}-\d{2}$/.test(sharedPayMonthInput.value || '')) {
+                alert('O campo "Previsão de pagamento" é obrigatório quando DSRO ou Horas Aula estiverem selecionados.');
+            } else {
+                alert('Clique em "Confirmar" na Previsão de pagamento para salvar sua seleção.');
+            }
+            return;
+        }
+        clearPayError();
+        dayModal.classList.remove('open');
+    }
+
+    function syncExtraModalUI(payMonth) {
+        document.getElementById('btnDsro8').classList.toggle('active', tempDsroHours === 8);
+        document.getElementById('btnDsro12').classList.toggle('active', tempDsroHours === 12);
+        document.getElementById('btnDsro24').classList.toggle('active', tempDsroHours === 24);
+        document.getElementById('btnDsroClear').classList.toggle('active', !tempDsroHours);
+        aulaDurationSelect.value = String(tempAulaHours || 0);
+
+        if (tempDsroHours > 0 || tempAulaHours > 0) {
+            sharedPayBox.style.display = 'block';
+            sharedPayMonthInput.required = true;
+            if (payMonth !== undefined && payMonth !== null) {
+                sharedPayMonthInput.value = payMonth;
+            }
+            if (!sharedPayMonthInput.value) {
+                sharedPayMonthInput.focus();
+            }
+        } else {
+            sharedPayBox.style.display = 'none';
+            sharedPayMonthInput.required = false;
+            sharedPayMonthInput.value = '';
+            clearPayError();
+        }
+    }
+
+    aulaDurationSelect.addEventListener('change', function() {
+        tempAulaHours = Number(aulaDurationSelect.value) || 0;
+        clearPayError();
+
+        if (tempAulaHours === 0) {
+            delete aulaMap[selectedDateKey];
+            safeSet('escala_aula', JSON.stringify(aulaMap));
+            render();
+        }
+
+        var existingDsro = getTimedEntry(dsroMap[selectedDateKey], selectedDateKey);
+        var existingAula = getTimedEntry(aulaMap[selectedDateKey], selectedDateKey);
+        var payMonth = sharedPayMonthInput.value || (existingAula && existingAula.payMonth) || (existingDsro && existingDsro.payMonth) || '';
+        syncExtraModalUI(payMonth);
+    });
+
+    function openDayOptions(dateKey, displayDate, isBaseWork, hasPermuta, isFinalWork, activePattern) {
+        selectedDateKey = dateKey;
+        selectedIsBaseWork = isBaseWork;
+        selectedHasPermuta = hasPermuta;
+        selectedIsFinalWork = isFinalWork;
+        selectedPattern = activePattern;
+
+        var entry = getTimedEntry(dsroMap[dateKey], dateKey);
+        tempDsroHours = entry ? entry.hours : 0;
+
+        var aulaEntry = getTimedEntry(aulaMap[dateKey], dateKey);
+        tempAulaHours = aulaEntry ? aulaEntry.hours : 0;
+
+        var currentPayMonth = (entry && entry.payMonth) || (aulaEntry && aulaEntry.payMonth) || '';
+        clearPayError();
+        syncExtraModalUI(currentPayMonth);
+
+        document.getElementById('modalDateTitle').textContent = 'Data: ' + displayDate;
+        document.getElementById('modalStatusDesc').textContent =
+            'Status: ' + (isFinalWork ? 'QAP (SERVIÇO 24H)' : 'FOLGA') +
+            ' • Ciclo ' + activePattern +
+            (hasPermuta ? ' • ajuste pontual' : '') +
+            (tempDsroHours ? ' • DSRO ' + tempDsroHours + 'h' : '') +
+            (tempAulaHours ? ' • Aula ' + formatHoursCompact(tempAulaHours) : '');
+
+        dayNoteInput.value = notes[dateKey] || '';
+
+        var btnPermutaTitle = document.getElementById('btnPermutaTitle');
+        var btnPermutaDesc = document.getElementById('btnPermutaDesc');
+
+        if (hasPermuta) {
+            btnPermutaTitle.textContent = '↩️ Desfazer Permuta Pontual';
+            btnPermutaDesc.textContent = 'Volta este dia para o ciclo automático (' + activePattern + ').';
+        } else {
+            btnPermutaTitle.textContent = '🔄 Trocar apenas este dia para ' + (isBaseWork ? 'FOLGA' : 'QAP (SERVIÇO)');
+            btnPermutaDesc.textContent = 'Altera pontualmente e marca "Troca" nas anotações.';
+        }
+
+        dayModal.classList.add('open');
+    }
+
+    document.getElementById('btnSaveNote').onclick = function() {
+        var text = dayNoteInput.value.trim();
+        if (text) {
+            notes[selectedDateKey] = text;
+        } else {
+            delete notes[selectedDateKey];
+        }
+        safeSet('escala_notes', JSON.stringify(notes));
+        if (!hasUnsavedMandatoryExtra()) {
+            dayModal.classList.remove('open');
+        }
+        render();
+    };
+
+    function selectDsroHours(hours) {
+        tempDsroHours = hours;
+        clearPayError();
+
+        if (hours === 0) {
+            delete dsroMap[selectedDateKey];
+            safeSet('escala_dsro', JSON.stringify(dsroMap));
+            render();
+        }
+
+        var existingDsro = getTimedEntry(dsroMap[selectedDateKey], selectedDateKey);
+        var existingAula = getTimedEntry(aulaMap[selectedDateKey], selectedDateKey);
+        var payMonth = sharedPayMonthInput.value || (existingDsro && existingDsro.payMonth) || (existingAula && existingAula.payMonth) || '';
+        syncExtraModalUI(payMonth);
+    }
+
+    document.getElementById('btnDsro8').onclick = function() { selectDsroHours(8); };
+    document.getElementById('btnDsro12').onclick = function() { selectDsroHours(12); };
+    document.getElementById('btnDsro24').onclick = function() { selectDsroHours(24); };
+    document.getElementById('btnDsroClear').onclick = function() { selectDsroHours(0); };
+
+    document.getElementById('btnSaveExtraPay').onclick = function() {
+        if (tempDsroHours > 0 || tempAulaHours > 0) {
+            var chosenMonth = (sharedPayMonthInput.value || '').trim();
+            if (!/^\d{4}-\d{2}$/.test(chosenMonth)) {
+                sharedPayBox.classList.add('field-error');
+                sharedPayMonthInput.focus();
+                return;
+            }
+
+            if (tempDsroHours > 0) {
+                dsroMap[selectedDateKey] = {
+                    hours: tempDsroHours,
+                    payMonth: chosenMonth
+                };
+            } else {
+                delete dsroMap[selectedDateKey];
+            }
+
+            if (tempAulaHours > 0) {
+                aulaMap[selectedDateKey] = {
+                    hours: tempAulaHours,
+                    payMonth: chosenMonth
+                };
+            } else {
+                delete aulaMap[selectedDateKey];
+            }
+
+            safeSet('escala_dsro', JSON.stringify(dsroMap));
+            safeSet('escala_aula', JSON.stringify(aulaMap));
+        }
+        clearPayError();
+        dayModal.classList.remove('open');
+        render();
+    };
+
+    document.getElementById('btnTogglePermuta').onclick = function() {
+        if (selectedHasPermuta) {
+            delete permutas[selectedDateKey];
+            if (notes[selectedDateKey] && notes[selectedDateKey].toLowerCase().indexOf('troca') !== -1) {
+                delete notes[selectedDateKey];
+            }
+        } else {
+            permutas[selectedDateKey] = !selectedIsBaseWork;
+            notes[selectedDateKey] = '🔄 Troca';
+        }
+        safeSet('escala_permutas', JSON.stringify(permutas));
+        safeSet('escala_notes', JSON.stringify(notes));
+        dayModal.classList.remove('open');
+        render();
+    };
+
+    function applyCycleFromSelected(newPattern) {
+        var currentBase = baseDateInput.value || todayKey;
+        if (selectedDateKey <= currentBase) {
+            baseDateInput.value = selectedDateKey;
+            patternSelect.value = newPattern;
+            safeSet('escala_baseDate', selectedDateKey);
+            safeSet('escala_basePattern', newPattern);
+            reinicios = [];
+        } else {
+            reinicios = reinicios.filter(function(r) { return r.date < selectedDateKey; });
+            reinicios.push({ date: selectedDateKey, pattern: newPattern });
+            reinicios.sort(function(a, b) { return a.date.localeCompare(b.date); });
+        }
+        safeSet('escala_reinicios', JSON.stringify(reinicios));
+
+        var keys = Object.keys(permutas);
+        for (var i = 0; i < keys.length; i++) {
+            if (keys[i] >= selectedDateKey) delete permutas[keys[i]];
+        }
+        safeSet('escala_permutas', JSON.stringify(permutas));
+
+        dayModal.classList.remove('open');
+        render();
+    }
+
+    document.getElementById('btnRecalc1x3').onclick = function() { applyCycleFromSelected('1x3'); };
+    document.getElementById('btnRecalc2x6').onclick = function() { applyCycleFromSelected('2x6'); };
+
+    document.getElementById('btnSingleGCal').onclick = function() {
+        var entry = getTimedEntry(dsroMap[selectedDateKey], selectedDateKey);
+        var dsroHours = entry ? entry.hours : 0;
+        var aulaEntry = getTimedEntry(aulaMap[selectedDateKey], selectedDateKey);
+        var aulaHours = aulaEntry ? aulaEntry.hours : 0;
+        var duration = dsroHours > 0 ? dsroHours : (aulaHours > 0 && !selectedIsFinalWork ? aulaHours : 24);
+        var range = getShiftRange(selectedDateKey, duration);
+        
+        var title = selectedIsFinalWork ? '🚒 Serviço 24h • CBMCE' : '🏡 Folga • CBMCE';
+        if (dsroHours > 0) {
+            title = '⚡ DSRO ' + dsroHours + 'h • CBMCE';
+        } else if (aulaHours > 0 && !selectedIsFinalWork) {
+            title = '🏋️ Horas Aula (' + formatHoursCompact(aulaHours) + ')';
+        }
+        
+        var defaultDetail = dsroHours > 0 
+            ? 'Serviço Extra (DSRO ' + dsroHours + 'h) • Pgto previsto: ' + formatMonthLabel(entry.payMonth)
+            : (aulaHours > 0 ? 'Horas Aula: ' + formatHoursCompact(aulaHours) + ' • Pgto previsto: ' + formatMonthLabel(aulaEntry.payMonth) : (selectedHasPermuta || selectedPattern === '2x6' ? 'Permuta / Ciclo ' + selectedPattern + ' (08:00 às 08:00)' : 'Plantão 24h: 08:00 às 08:00'));
+            
+        var details = notes[selectedDateKey] || defaultDetail;
+        var gcalUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + range.startDateStr + '/' + range.endDateStr + '&details=' + encodeURIComponent(details);
+        window.open(gcalUrl, '_blank');
+    };
+
+    document.getElementById('btnExportICS').onclick = function() {
+        var activeEvents = currentMonthEvents.filter(function(e) { return e.isFinalWork || e.dsroHours > 0 || e.aulaHours > 0; });
+        if (activeEvents.length === 0) {
+            alert('Não há dias de serviço, DSRO ou horas aula neste mês para exportar.');
+            return;
+        }
+
+        var icsLines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Escala CBMCE//PT-BR',
+            'CALSCALE:GREGORIAN'
+        ];
+
+        for (var i = 0; i < activeEvents.length; i++) {
+            var ev = activeEvents[i];
+            if (ev.isFinalWork) {
+                var range = getShiftRange(ev.dateKey, 24);
+                var summary = (ev.hasPermuta || ev.activePattern === '2x6') ? '🚒 Serviço 24h (Permuta ' + ev.activePattern + ')' : '🚒 Serviço 24h (QAP)';
+                var desc = ev.note ? ev.note : 'Turno de 24h: 08:00 às 08:00 do dia seguinte';
+
+                icsLines.push(
+                    'BEGIN:VEVENT',
+                    'UID:' + ev.dateKey + '-escala@cbmce',
+                    'DTSTAMP:' + range.startDateStr,
+                    'DTSTART:' + range.startDateStr,
+                    'DTEND:' + range.endDateStr,
+                    'SUMMARY:' + summary,
+                    'DESCRIPTION:' + desc,
+                    'END:VEVENT'
+                );
+            }
+            if (ev.dsroHours > 0) {
+                var rangeDsro = getShiftRange(ev.dateKey, ev.dsroHours);
+                var summaryDsro = '⚡ DSRO ' + ev.dsroHours + 'h (Serviço Extra)';
+                var descDsro = ev.note ? ev.note : 'Serviço Extra DSRO de ' + ev.dsroHours + 'h';
+
+                icsLines.push(
+                    'BEGIN:VEVENT',
+                    'UID:' + ev.dateKey + '-dsro@cbmce',
+                    'DTSTAMP:' + rangeDsro.startDateStr,
+                    'DTSTART:' + rangeDsro.startDateStr,
+                    'DTEND:' + rangeDsro.endDateStr,
+                    'SUMMARY:' + summaryDsro,
+                    'DESCRIPTION:' + descDsro,
+                    'END:VEVENT'
+                );
+            }
+            if (ev.aulaHours > 0) {
+                var rangeAula = getShiftRange(ev.dateKey, ev.aulaHours);
+                var summaryAula = '🏋️ Horas Aula (' + formatHoursCompact(ev.aulaHours) + ')';
+                var descAula = ev.note ? ev.note : 'Atividade de Horas Aula: ' + formatHoursCompact(ev.aulaHours);
+
+                icsLines.push(
+                    'BEGIN:VEVENT',
+                    'UID:' + ev.dateKey + '-aula@cbmce',
+                    'DTSTAMP:' + rangeAula.startDateStr,
+                    'DTSTART:' + rangeAula.startDateStr,
+                    'DTEND:' + rangeAula.endDateStr,
+                    'SUMMARY:' + summaryAula,
+                    'DESCRIPTION:' + descAula,
+                    'END:VEVENT'
+                );
+            }
+        }
+
+        icsLines.push('END:VCALENDAR');
+        var blob = new Blob([icsLines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'escala-cbmce-' + viewMonthInput.value + '.ics';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    document.getElementById('btnShareWhatsApp').onclick = function() {
+        var y = viewMonthInput.value.slice(0, 4);
+        var m = viewMonthInput.value.slice(5, 7);
+        var textMsg = 'Prezado, segue minha escala do mês *' + m + '/' + y + ' atualizada* (Plantão 24h • Entrada 08h).';
+
+        if (typeof html2canvas === 'function') {
+            var btn = document.getElementById('btnShareWhatsApp');
+            var originalText = btn.textContent;
+            btn.textContent = '⏳ Gerando...';
+            btn.disabled = true;
+
+            html2canvas(document.getElementById('captureArea'), {
+                backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                scale: 2,
+                useCORS: true
+            }).then(function(canvas) {
+                canvas.toBlob(function(blob) {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                    if (!blob) return;
+                    var fileName = 'escala-cbmce-' + m + '-' + y + '.png';
+                    var file = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        navigator.share({ files: [file], title: 'Escala CBMCE ' + m + '/' + y, text: textMsg }).catch(function() {});
+                    } else {
+                        var link = document.createElement('a');
+                        link.href = URL.createObjectURL(blob);
+                        link.download = fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+                }, 'image/png');
+            }).catch(function() {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            });
+        } else {
+            window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(textMsg), '_blank');
+        }
+    };
+
+    document.getElementById('btnCloseModal').onclick = tryCloseModal;
+    dayModal.onclick = function(e) { if (e.target === dayModal) tryCloseModal(); };
+
+    function renderFinanceiro() {
+        var grouped = {};
+        var totalDsroAll = 0;
+        var totalAulaAll = 0;
+
+        var dsroKeys = Object.keys(dsroMap).sort();
+        for (var i = 0; i < dsroKeys.length; i++) {
+            var dKey = dsroKeys[i];
+            var entry = getTimedEntry(dsroMap[dKey], dKey);
+            if (!entry) continue;
+
+            totalDsroAll += entry.hours;
+            if (!grouped[entry.payMonth]) {
+                grouped[entry.payMonth] = { dsroHours: 0, aulaHours: 0, items: [] };
+            }
+            grouped[entry.payMonth].dsroHours += entry.hours;
+            grouped[entry.payMonth].items.push({
+                dateKey: dKey,
+                type: 'DSRO',
+                hours: entry.hours,
+                note: notes[dKey] || ''
+            });
+        }
+
+        var aulaKeys = Object.keys(aulaMap).sort();
+        for (var a = 0; a < aulaKeys.length; a++) {
+            var aKey = aulaKeys[a];
+            var aEntry = getTimedEntry(aulaMap[aKey], aKey);
+            if (!aEntry) continue;
+
+            totalAulaAll += aEntry.hours;
+            if (!grouped[aEntry.payMonth]) {
+                grouped[aEntry.payMonth] = { dsroHours: 0, aulaHours: 0, items: [] };
+            }
+            grouped[aEntry.payMonth].aulaHours += aEntry.hours;
+            grouped[aEntry.payMonth].items.push({
+                dateKey: aKey,
+                type: 'AULA',
+                hours: aEntry.hours,
+                note: notes[aKey] || ''
+            });
+        }
+
+        document.getElementById('totalGlobalDsroHours').textContent = formatHoursCompact(totalDsroAll);
+        document.getElementById('totalGlobalAulaHours').textContent = formatHoursCompact(totalAulaAll);
+        document.getElementById('totalGlobalCombinedHours').textContent = formatHoursCompact(totalDsroAll + totalAulaAll);
+
+        var chartWrapper = document.getElementById('dsroChartWrapper');
+        var listWrapper = document.getElementById('dsroBreakdownList');
+        var payMonths = Object.keys(grouped).sort();
+
+        if (payMonths.length === 0) {
+            chartWrapper.innerHTML = '<div class="empty-state">Nenhuma DSRO ou Hora Aula lançada ainda.<br>Toque em qualquer dia no calendário para lançar e definir o mês de recebimento.</div>';
+            listWrapper.innerHTML = '';
+            return;
+        }
+
+        var maxHours = 0;
+        for (var m = 0; m < payMonths.length; m++) {
+            var pmObj = grouped[payMonths[m]];
+            if (pmObj.dsroHours > maxHours) maxHours = pmObj.dsroHours;
+            if (pmObj.aulaHours > maxHours) maxHours = pmObj.aulaHours;
+        }
+
+        var chartHtml = '<div class="chart-container"><div class="chart-bars">';
+        for (var j = 0; j < payMonths.length; j++) {
+            var pm = payMonths[j];
+            var dHrs = grouped[pm].dsroHours;
+            var aHrs = grouped[pm].aulaHours;
+            var dPct = dHrs > 0 ? Math.max(8, Math.round((dHrs / maxHours) * 100)) : 4;
+            var aPct = aHrs > 0 ? Math.max(8, Math.round((aHrs / maxHours) * 100)) : 4;
+
+            chartHtml +=
+                '<div class="chart-col">' +
+                    '<div class="chart-pair">' +
+                        '<div class="bar-unit">' +
+                            '<span class="chart-val">' + (dHrs > 0 ? formatHoursCompact(dHrs) : '') + '</span>' +
+                            '<div class="chart-bar' + (dHrs === 0 ? ' zero-bar' : '') + '" style="height:' + dPct + '%;"></div>' +
+                        '</div>' +
+                        '<div class="bar-unit">' +
+                            '<span class="chart-val aula-val">' + (aHrs > 0 ? formatHoursCompact(aHrs) : '') + '</span>' +
+                            '<div class="chart-bar aula-bar' + (aHrs === 0 ? ' zero-bar' : '') + '" style="height:' + aPct + '%;"></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<span class="chart-lbl">' + formatMonthLabel(pm) + '</span>' +
+                '</div>';
+        }
+        chartHtml += '</div></div>';
+        chartWrapper.innerHTML = chartHtml;
+
+        var listHtml = '';
+        for (var k = 0; k < payMonths.length; k++) {
+            var pMonth = payMonths[k];
+            var info = grouped[pMonth];
+            info.items.sort(function(x, y) { return x.dateKey.localeCompare(y.dateKey); });
+
+            var daysText = info.items.map(function(it) {
+                var brDate = it.dateKey.slice(8, 10) + '/' + it.dateKey.slice(5, 7);
+                var tag = it.type === 'DSRO' ? 'DSRO' : '🏋️ Aula';
+                return brDate + ' (' + tag + ' ' + formatHoursCompact(it.hours) + (it.note ? ' • ' + it.note : '') + ')';
+            }).join(' | ');
+
+            var pillsHtml = '';
+            if (info.dsroHours > 0) {
+                pillsHtml += '<span class="dsro-badge-pill">DSRO: ' + formatHoursCompact(info.dsroHours) + '</span>';
+            }
+            if (info.aulaHours > 0) {
+                pillsHtml += '<span class="aula-badge-pill">Aula: ' + formatHoursCompact(info.aulaHours) + '</span>';
+            }
+
+            listHtml +=
+                '<div class="dsro-item-card">' +
+                    '<div class="dsro-item-header">' +
+                        '<span>Previsão: ' + formatMonthLabel(pMonth) + '</span>' +
+                        '<div class="pills-group">' + pillsHtml + '</div>' +
+                    '</div>' +
+                    '<div class="dsro-item-details">' + daysText + '</div>' +
+                '</div>';
+        }
+        listWrapper.innerHTML = listHtml;
+    }
+
+    function render() {
+        if (!viewMonthInput.value) {
+            viewMonthInput.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
+        }
+        if (!baseDateInput.value) {
+            baseDateInput.value = todayKey;
+        }
+
+        var year = Number(viewMonthInput.value.slice(0, 4));
+        var month = Number(viewMonthInput.value.slice(5, 7));
+        var firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+        var daysInMonth = new Date(year, month, 0).getDate();
+        calendarGrid.innerHTML = '';
+        currentMonthEvents = [];
+        var workCount = 0;
+        var totalDsroHours = 0;
+        var totalAulaHours = 0;
+        var offCount = 0;
+
+        for (var i = 0; i < firstDayOfWeek; i++) {
+            var emptyCell = document.createElement('div');
+            emptyCell.className = 'day-cell empty';
+            calendarGrid.appendChild(emptyCell);
+        }
+
+        for (var d = 1; d <= daysInMonth; d++) {
+            var dateKey = year + '-' + String(month).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            var displayDate = String(d).padStart(2, '0') + '/' + String(month).padStart(2, '0') + '/' + year;
+            
+            var rule = getEffectiveRule(dateKey);
+            var effectiveBase = parseLocalDate(rule.date);
+            var utcCurrent = Date.UTC(year, month - 1, d);
+            var utcBase = Date.UTC(effectiveBase.getFullYear(), effectiveBase.getMonth(), effectiveBase.getDate());
+            var diffDays = Math.floor((utcCurrent - utcBase) / (1000 * 60 * 60 * 24));
+
+            var isBaseWork = false;
+            if (rule.pattern === '2x6') {
+                var mod8 = ((diffDays % 8) + 8) % 8;
+                isBaseWork = (mod8 === 0 || mod8 === 1);
+            } else {
+                var mod4 = ((diffDays % 4) + 4) % 4;
+                isBaseWork = (mod4 === 0);
+            }
+
+            var hasPermuta = Object.prototype.hasOwnProperty.call(permutas, dateKey);
+            var noteText = notes[dateKey] ? String(notes[dateKey]) : '';
+            var hasNote = noteText.trim() !== '';
+            var postoIcon = getPostoIcon(noteText);
+            
+            var dsroEntry = getTimedEntry(dsroMap[dateKey], dateKey);
+            var dsroHours = dsroEntry ? dsroEntry.hours : 0;
+            totalDsroHours += dsroHours;
+
+            var aulaEntry = getTimedEntry(aulaMap[dateKey], dateKey);
+            var aulaHours = aulaEntry ? aulaEntry.hours : 0;
+            totalAulaHours += aulaHours;
+
+            var isFinalWork = hasPermuta ? Boolean(permutas[dateKey]) : isBaseWork;
+            if (isFinalWork) workCount++; else offCount++;
+
+            currentMonthEvents.push({
+                dateKey: dateKey,
+                isFinalWork: isFinalWork,
+                hasPermuta: hasPermuta,
+                activePattern: rule.pattern,
+                dsroHours: dsroHours,
+                aulaHours: aulaHours,
+                note: noteText
+            });
+
+            var cell = document.createElement('div');
+            var isToday = (dateKey === todayKey);
+            
+            var cellStateClass = isFinalWork ? 'work' : 'off';
+            if (dsroHours > 0) {
+                cellStateClass += ' dsro';
+            }
+            if (aulaHours > 0) {
+                cellStateClass += ' aula';
+            }
+            cell.className = 'day-cell ' + cellStateClass + (isToday ? ' today' : '');
+
+            var badgesDiv = document.createElement('div');
+            badgesDiv.className = 'badges';
+            if (hasPermuta) {
+                var dotP = document.createElement('div');
+                dotP.className = 'dot-permuta';
+                badgesDiv.appendChild(dotP);
+            }
+            if (hasNote) {
+                var dotN = document.createElement('div');
+                dotN.className = 'dot-note';
+                badgesDiv.appendChild(dotN);
+            }
+            cell.appendChild(badgesDiv);
+
+            var topLeftIcon = aulaHours > 0 ? '🏋️' : postoIcon;
+            if (topLeftIcon) {
+                var iconSpan = document.createElement('span');
+                iconSpan.className = 'posto-icon';
+                iconSpan.textContent = topLeftIcon;
+                cell.appendChild(iconSpan);
+            }
+
+            var numSpan = document.createElement('span');
+            numSpan.className = 'day-num';
+            numSpan.textContent = d;
+            cell.appendChild(numSpan);
+
+            if (dsroHours > 0 && aulaHours > 0) {
+                var bothCenter = document.createElement('span');
+                bothCenter.className = 'dsro-center-hours';
+                bothCenter.textContent = dsroHours + 'H+' + formatHoursCompact(aulaHours);
+                cell.appendChild(bothCenter);
+            } else if (dsroHours > 0) {
+                var dsroCenter = document.createElement('span');
+                dsroCenter.className = 'dsro-center-hours';
+                dsroCenter.textContent = dsroHours + 'H';
+                cell.appendChild(dsroCenter);
+            } else if (aulaHours > 0) {
+                var aulaCenter = document.createElement('span');
+                aulaCenter.className = 'dsro-center-hours';
+                aulaCenter.textContent = formatHoursCompact(aulaHours);
+                cell.appendChild(aulaCenter);
+            } else if (isToday) {
+                var todaySpan = document.createElement('span');
+                todaySpan.className = 'today-tag';
+                todaySpan.textContent = 'HOJE';
+                cell.appendChild(todaySpan);
+            }
+
+            var labelSpan = document.createElement('span');
+            labelSpan.className = 'day-label';
+            if (dsroHours > 0 && aulaHours > 0) {
+                labelSpan.textContent = 'DSRO+AULA';
+            } else if (dsroHours > 0) {
+                labelSpan.textContent = isFinalWork ? 'QAP+DSRO' : 'DSRO';
+            } else if (aulaHours > 0) {
+                labelSpan.textContent = isFinalWork ? 'QAP+AULA' : 'AULA';
+            } else {
+                labelSpan.textContent = isFinalWork ? 'QAP' : 'Folga';
+            }
+            cell.appendChild(labelSpan);
+
+            cell.onclick = (function(dk, dd, ibw, hp, ifw, pat) {
+                return function() { openDayOptions(dk, dd, ibw, hp, ifw, pat); };
+            })(dateKey, displayDate, isBaseWork, hasPermuta, isFinalWork, rule.pattern);
+
+            calendarGrid.appendChild(cell);
+        }
+
+        var totalWorkedHours = (workCount * 24) + totalDsroHours + totalAulaHours;
+        document.getElementById('countDsroHours').textContent = totalDsroHours + 'h';
+        document.getElementById('countAulaHours').textContent = formatHoursCompact(totalAulaHours);
+        document.getElementById('countOff').textContent = offCount;
+        document.getElementById('countTotalHours').textContent = formatHoursCompact(totalWorkedHours);
+
+        if (pageFinanceiro.classList.contains('active')) {
+            renderFinanceiro();
+        }
+    }
+
+    baseDateInput.addEventListener('change', function() {
+        safeSet('escala_baseDate', baseDateInput.value);
+        reinicios = [];
+        safeSet('escala_reinicios', JSON.stringify(reinicios));
+        render();
+    });
+
+    patternSelect.addEventListener('change', function() {
+        safeSet('escala_basePattern', patternSelect.value);
+        reinicios = [];
+        safeSet('escala_reinicios', JSON.stringify(reinicios));
+        render();
+    });
+
+    viewMonthInput.addEventListener('change', render);
+    render();
+})();
+</script>
+</body>
+</html>
