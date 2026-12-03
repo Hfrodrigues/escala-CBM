@@ -137,8 +137,8 @@
         .stat { background: var(--bg); padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border-subtle); }
         .stat span { display: block; font-size: 0.66rem; color: var(--text-muted); }
         .stat strong { font-size: 0.98rem; color: var(--text-main); }
-        .stat.stat-aula strong { color: var(--aula-cell-bg); }
-        body.dark .stat.stat-aula strong { color: #60a5fa; }
+        /*.stat.stat-aula strong { color: var(--aula-cell-bg); }
+        body.dark .stat.stat-aula strong { color: #60a5fa; }*/
         .stat.stat-dsro-accent strong { color: var(--dsro-cell-bg); }
         body.dark .stat.stat-dsro-accent strong { color: #c4b5fd; }
         .stat.stat-orange-accent strong { color: var(--aula-orange-dark); }
@@ -394,14 +394,34 @@
         .dsro-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
         .btn-dsro { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--card); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer; }
         .btn-dsro.active { background: var(--dsro-cell-bg); color: #ffffff; border-color: var(--dsro-cell-border); }
+/* Rodapé institucional */
+        .footer-app {
+            text-align: center;
+            margin-top: 18px;
+            padding: 16px 12px;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            line-height: 1.5;
+            border-top: 1px solid var(--border-subtle);}
+
+        .footer-app .footer-version {
+            display: block;
+            margin-top: 4px;
+            font-weight: 700;}
+
+        .footer-app .footer-copyright {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.65rem;
+            opacity: 0.85;}       
     </style>
-</head>
-<body>
+        </head>
+            <body>
 
 <div class="container">
     <nav class="nav-tabs">
         <button class="nav-tab active" id="tabEscala">📅 Escala Mensal</button>
-        <button class="nav-tab" id="tabFinanceiro">📊 Previsão DSRO</button>
+        <button class="nav-tab" id="tabFinanceiro">📊 Controle de Horas</button>
     </nav>
 
     <!-- PÁGINA 1: ESCALA MENSAL -->
@@ -458,7 +478,7 @@
                 <div class="legend-item"><div class="box" style="background:var(--work-bg); border:1px solid var(--work-border);"></div> QAP</div>
                 <div class="legend-item"><div class="box" style="background:var(--off-bg); border:1px solid var(--off-border);"></div> Folga</div>
                 <div class="legend-item"><div class="box" style="background:var(--dsro-cell-bg); border:1px solid var(--dsro-cell-border);"></div> DSRO</div>
-                <div class="legend-item"><div class="box" style="background:var(--aula-cell-bg); border:1px solid var(--aula-cell-border);"></div> 🏋️ Aula</div>
+                <div class="legend-item"><div class="box" style="background:var(--aula-cell-bg); border:1px solid var(--aula-cell-border);"></div> Aula</div>
                 <div class="legend-item"><div class="dot-sample" style="background:var(--permuta-badge);"></div> Ajuste</div>
                 <div class="legend-item"><div class="box" style="border:2px solid var(--today-ring);"></div> Hoje</div>
             </div>
@@ -469,10 +489,10 @@
     <div id="pageFinanceiro" class="page-view">
         <div class="panel-card">
             <div class="top-bar">
-                <h2>📊 Previsão de DSRO & Horas Aula</h2>
+                <h2>📊 Gestão de Horas Extras</h2>
             </div>
             <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
-                Comparativo mensal entre horas de DSRO e Horas Aula previstas para recebimento.
+                 Apresentação do volume de horas mensal DSRO e Aula previstas para recebimento.
             </p>
 
             <div class="summary-3">
@@ -539,7 +559,7 @@
 
         <!-- Campo único obrigatório compartilhado de Previsão de Pagamento (DSRO e Horas Aula) -->
         <div class="shared-pay-box" id="sharedPayBox" style="display: none;">
-            <label for="sharedPayMonthInput">🗓️ Previsão de pagamento (DSRO / Horas Aula) <span class="req-badge">*</span>:</label>
+            <label for="sharedPayMonthInput">🗓️ Previsão de pagamento <span class="req-badge">*</span>:</label>
             <div class="note-row">
                 <input type="month" id="sharedPayMonthInput" required>
                 <button class="btn-save-note" id="btnSaveExtraPay">Confirmar</button>
@@ -1499,5 +1519,15 @@
     render();
 })();
 </script>
+    <footer class="footer-app">
+    <strong>Desenvolvido por Hermano Rodrigues ©</strong>
+    <span class="footer-version">
+        Escala Serviço CBMCE • Versão 2.5.1
+    </span>
+    <span class="footer-copyright">
+        Todos os direitos reservados.
+    </span>
+</footer>
+              
 </body>
 </html>
