@@ -1,5 +1,5 @@
 ARQUITETURA.md
-Escala Serviço CBMCE
+Escala Serviç
 Versão: 2.5.1
 Autor: Hermano Rodrigues ©
 Licença: Proprietária - Todos os direitos reservados
@@ -8,7 +8,7 @@ Tecnologia: HTML5, CSS3 e JavaScript Vanilla
 Modelo de Execução: Client-Side SPA (Single Page Application)
 
 1. Visão Geral
-A aplicação Escala Serviço CBMCE foi desenvolvida com o objetivo de auxiliar militares do Corpo de Bombeiros Militar do Ceará (CBMCE) no gerenciamento de suas escalas operacionais, controle de serviços extraordinários (DSRO), horas-aula, permutas e previsão de recebimentos.
+A aplicação Escala Serviço foi desenvolvida com o objetivo de auxiliar militares no gerenciamento de suas escalas operacionais, controle de serviços extraordinários (DSRO), horas-aula, permutas e previsão de recebimentos.
 
 O sistema opera integralmente no navegador do usuário, sem dependência de servidor, banco de dados externo ou APIs proprietárias.
 
@@ -391,7 +391,7 @@ O uso não autorizado poderá sujeitar o infrator às medidas administrativas, c
 
 Informações do Projeto
 Item	Valor
-Nome	Escala Serviço CBMCE
+Nome	Escala Serviço
 Versão	2.5.1
 Autor	Hermano Rodrigues
 Plataforma	Web SPA
